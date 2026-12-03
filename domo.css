@@ -83,7 +83,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{
   outline:3px solid rgba(113,167,255,.5);
   outline-offset:2px;
 }
-
 .topbar{
   position:sticky;top:0;z-index:50;
   display:flex;align-items:center;justify-content:space-between;gap:14px;
