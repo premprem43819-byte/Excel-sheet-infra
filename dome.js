@@ -2049,11 +2049,12 @@ const PRINT_CSS = `
   margin: 10mm;
 }
 
-* {
+.print-root,
+.print-root * {
   box-sizing: border-box;
 }
 
-body {
+.print-root {
   margin: 0;
   padding: 0;
   font-family: "Segoe UI", Arial, Helvetica, sans-serif;
@@ -2479,52 +2480,22 @@ function openA4Receipt() {
 
   const bodyHtml = buildPrintBody();
   if (printArea) {
-    printArea.innerHTML = `<style>${PRINT_CSS}</style>${bodyHtml}`;
+    printArea.innerHTML = `<style>${PRINT_CSS}</style><div class="print-root">${bodyHtml}</div>`;
   }
 
-  if (isMobile()) {
-    showToast('🖨️ Opening mobile print sheet…', 'ok');
-    setTimeout(() => window.print(), 120);
+  if (typeof window.print !== 'function') {
+    openSaveModalPreview();
+    showToast('Print dialog unavailable here — use Download PDF in preview.', 'err');
     return;
   }
 
-  const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Sri Sawdamman Infra Receipt</title>
-<style>${PRINT_CSS}</style>
-</head>
-<body>
-${bodyHtml}
-<script>
-window.onload = function() {
-  setTimeout(function() {
-    window.print();
-    setTimeout(function() {
-      window.close();
-    }, 500);
-  }, 250);
-};
-<\/script>
-</body>
-</html>`;
-
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank', 'noopener,noreferrer');
-
-  if (!win) {
-    URL.revokeObjectURL(url);
-    showToast('Popup blocked — printing directly from this page.', 'ok');
-    setTimeout(() => window.print(), 120);
-    return;
-  }
-
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  showToast('🖨️ Print window opened', 'ok');
+  showToast('🖨️ Opening print sheet…', 'ok');
+  const scheduleFrame = window.requestAnimationFrame || ((fn) => setTimeout(fn, 16));
+  scheduleFrame(() => {
+    setTimeout(() => {
+      window.print();
+    }, 80);
+  });
 }
 
 document.getElementById('printBtn')?.addEventListener('click', openA4Receipt);
@@ -2553,7 +2524,7 @@ function openSaveModalPreview() {
   if (stepsEl) stepsEl.innerHTML = '';
 
   wrapEl.hidden = false;
-  wrapEl.innerHTML = `<style>${PRINT_CSS.replace(/body\s*\{[^}]*\}/g, '')}</style>${buildPrintBody()}`;
+  wrapEl.innerHTML = `<style>${PRINT_CSS}</style><div class="print-root">${buildPrintBody()}</div>`;
   modal.classList.add('show');
 }
 
@@ -2627,7 +2598,7 @@ async function createPDFBlob() {
     wrapper.style.background = '#ffffff';
     wrapper.style.padding = '24px';
     wrapper.style.zIndex = '-1';
-    wrapper.innerHTML = `<style>${PRINT_CSS}</style>${pages[i]}`;
+    wrapper.innerHTML = `<style>${PRINT_CSS}</style><div class="print-root">${pages[i]}</div>`;
     document.body.appendChild(wrapper);
 
     try {
